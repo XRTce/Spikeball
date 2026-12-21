@@ -55,6 +55,9 @@ jobs:
           retention-days: 7
 
   docker:
+    permissions:
+      contents: read
+      packages: write
     name: Docker image
     runs-on: ubuntu-latest
     steps:
@@ -67,6 +70,7 @@ jobs:
           push: false
           load: true
           tags: rally-roundnet:ci
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test the container
@@ -104,3 +108,40 @@ jobs:
           curl -fsS "http://127.0.0.1:8080/api/tournaments/$id" | grep -q "\"id\":\"$id\""
 
           docker rm -f rally
+
+      - name: Stage tested image by commit
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "rally-roundnet:ci" "ghcr.io/xrtce/spikeball:sha-$GITHUB_SHA"
+          docker push "ghcr.io/xrtce/spikeball:sha-$GITHUB_SHA"
+
+  publish:
+    name: Promote tested images to latest
+    needs: [verify, docker]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: ghcr-production
+      cancel-in-progress: false
+    steps:
+      - name: Publish only the current main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "Skipping superseded commit $GITHUB_SHA"
+            exit 0
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for name in spikeball; do
+            image="ghcr.io/xrtce/$name"
+            docker buildx imagetools create --prefer-index=false -t "$image:latest" "$image:sha-$GITHUB_SHA"
+            docker buildx imagetools inspect "$image:latest"
+          done
