@@ -111,21 +111,13 @@ Relevante Umgebungsvariablen (siehe auch [`docs/SYNC.md`](docs/SYNC.md)):
 > meisten Browsern dauerhaften Speicher zugesagt; der Status steht in den
 > Einstellungen.
 
-#### CI: Image bauen und nach GHCR veröffentlichen
+#### CI und automatische Auslieferung
 
-`.github/workflows/docker-publish.yml` baut bei jedem Push das Docker-Image
-und pusht es nach `ghcr.io/xrtce/spikeball` &mdash; mehr tut dieser Workflow
-nicht, es gibt keinen automatischen Zugriff auf irgendeinen Server. Der Tag
-richtet sich nach dem Branch:
-
-| Branch | Tag |
-|---|---|
-| `main` | `latest` |
-| `dev` | `dev` |
-| alles andere, z. B. `fix/foo`, `feature/bar` | der Branch-Name (`/` wird zu `-`), also `fix-foo`, `feature-bar` |
-
-`GITHUB_TOKEN` genügt für den Push nach GHCR &mdash; kein eigenes Secret nötig,
-der Workflow läuft mit `permissions: packages: write`.
+Nach erfolgreichen Tests und dem Container-Smoke-Test auf `main` veröffentlicht
+`.github/workflows/ci.yml` das geprüfte Image als `ghcr.io/xrtce/spikeball:latest`.
+Für ein Rollback gibt es `sha-<vollständiger Commit-Hash>`. Den Tag erst nach
+erfolgreicher Veröffentlichung verwenden. Der Updater muss `latest` verfolgen.
+PRs, andere Branches und wöchentliche Prüfungen ändern den Produktionstag nicht.
 
 Um ein Image tatsächlich auf einem Server auszurollen (z. B. mit
 `docker-compose.prod.yml`, siehe oben), zieh es dort per Hand oder eigenem
@@ -134,16 +126,6 @@ docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up
 -d`. GHCR-Images sind standardmäßig privat &mdash; entweder das Package in den
 GitHub-Paketeinstellungen öffentlich stellen, oder auf dem Server einmalig
 `docker login ghcr.io` mit einem PAT (`read:packages`).
-
-#### Branch-Konzept
-
-- **`main`** &mdash; aktueller, veröffentlichter Stand. Jeder Push
-  veröffentlicht das Docker-Image als `:latest`.
-- **`dev`** &mdash; laufende Entwicklung, bündelt mehrere Änderungen vor dem
-  Merge nach `main`. Baut das Docker-Image als `:dev`.
-- **`feature/*`, `fix/*`, ...** &mdash; einzelne Änderungen, gegen `dev` oder
-  `main` gemergt und danach gelöscht. Jeder Push baut ebenfalls ein Image,
-  getaggt mit dem Branch-Namen, praktisch zum Testen vor dem Merge.
 
 Jeder Push, egal auf welchem Branch, läuft außerdem durch
 `.github/workflows/ci.yml` (Typecheck, Unit-Tests, Produktions-Build,
