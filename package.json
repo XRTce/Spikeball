@@ -24,14 +24,14 @@
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
     "jsqr": "^1.4.0",
-    "react": "^18.3.1",
+    "react": "^19.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.8",
     "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@types/node": "^26.4.1",
-    "@types/react": "^18.3.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6",
     "esbuild": "^0.28.2",
