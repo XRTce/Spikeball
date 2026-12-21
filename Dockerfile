@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build ----------------------------------------------------------------
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # Install dependencies first so the layer is cached until the lockfile changes.
@@ -20,7 +20,7 @@ RUN npm run test
 RUN npm run build
 
 # ---- Runtime --------------------------------------------------------------
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 
 # node:sqlite is experimental in Node 22 and prints a warning on every start;
