@@ -81,7 +81,7 @@ Ein anderer Port für den Dev-Stack geht über `RALLY_PORT` (siehe `.env.example
 RALLY_PORT=3000 docker compose -f docker-compose.dev.yml up -d --build
 ```
 
-Das Image ist ein einzelner Node-Prozess (`node:22-alpine`, non-root), der die
+Das Image ist ein einzelner Node-Prozess (`node:26-alpine`, non-root), der die
 gebaute App **und** den kleinen Sync-Server für öffentliche Turniere auf
 Port 8080 ausliefert &mdash; kein nginx mehr. Er schreibt genau eine SQLite-Datei
 in `/data`, ein benanntes Docker-Volume (`rally-data`); alles andere im
